@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	swaggerui "go.unistack.org/micro-server-http/v3/handler/swagger-ui"
+	swaggerui "go.unistack.org/micro-server-http/v5/handler/swagger-ui"
 )
 
 func TestTemplate(t *testing.T) {

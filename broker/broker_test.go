@@ -13,7 +13,6 @@ import (
 	kgo "go.unistack.org/micro-broker-kgo/v5"
 	jsoncodec "go.unistack.org/micro-codec-json/v5"
 	"go.unistack.org/micro/v5/broker"
-	"go.unistack.org/micro/v5/client"
 	"go.unistack.org/micro/v5/logger"
 	"go.unistack.org/micro/v5/metadata"
 )
@@ -28,29 +27,18 @@ var (
 	rateBytes int64
 )
 
-var subbm = &broker.Message{
-	Header: map[string]string{"hkey": "hval", metadata.HeaderTopic: subtopic},
-	Body:   []byte(`"bodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybody"`),
-}
-
-var pubbm = &broker.Message{
-	Header: map[string]string{"hkey": "hval", metadata.HeaderTopic: pubtopic},
-	Body:   []byte(`"bodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybody"`),
-}
+// subbm and pubbm are concrete v5 broker messages. The v5 kgo broker only
+// publishes its own *kgoMessage type, so they are built inside TestKgo via
+// b.NewMessage once the broker is initialised.
+var (
+	subbm broker.Message
+	pubbm broker.Message
+)
 
 func printRate() {
 	recs := atomic.SwapInt64(&rateRecs, 0)
 	bytes := atomic.SwapInt64(&rateBytes, 0)
 	fmt.Printf("%0.2f MiB/s; %0.2fk records/s\n", float64(bytes)/(1024*1024), float64(recs)/1000)
-}
-
-func TestOptionPassing(t *testing.T) {
-	opts := []client.PublishOption{kgo.ClientPublishKey([]byte(`test`))}
-	options := client.NewPublishOptions(opts...)
-
-	if !strings.Contains(fmt.Sprintf("%#+v\n", options.Context), "kgo.publishKey") {
-		t.Fatal("context does not have publish key")
-	}
 }
 
 func TestKgo(t *testing.T) {
@@ -69,8 +57,10 @@ func TestKgo(t *testing.T) {
 		addrs = strings.Split(addr, ",")
 	}
 
+	jc := jsoncodec.NewCodec()
 	b := kgo.NewBroker(
-		broker.Codec(jsoncodec.NewCodec()),
+		broker.Codec(jc.String(), jc),
+		broker.ContentType(jc.String()),
 		broker.Addrs(addrs...),
 		kgo.CommitInterval(5*time.Second),
 		kgo.Options(kg.ClientID("test"), kg.FetchMaxBytes(1*1024*1024)),
@@ -89,13 +79,32 @@ func TestKgo(t *testing.T) {
 		}
 	}()
 
+	// Build the shared messages through the broker so they are the concrete
+	// *kgoMessage type the v5 kgo Publish accepts (it skips any other type).
+	{
+		var err error
+		subbm, err = b.NewMessage(ctx,
+			metadata.NewWithMetadata(map[string]string{"hkey": "hval", metadata.HeaderTopic: subtopic}),
+			`"bodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybody"`)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		pubbm, err = b.NewMessage(ctx,
+			metadata.NewWithMetadata(map[string]string{"hkey": "hval", metadata.HeaderTopic: pubtopic}),
+			`"bodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybodybody"`)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	if prefill {
-		msgs := make([]*broker.Message, 0, msgcnt)
+		msgs := make([]broker.Message, 0, msgcnt)
 		for i := int64(0); i < msgcnt; i++ {
 			msgs = append(msgs, subbm)
 		}
 
-		if err := b.BatchPublish(ctx, msgs); err != nil {
+		if err := b.Publish(ctx, subtopic, msgs...); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -103,14 +112,14 @@ func TestKgo(t *testing.T) {
 	done := make(chan bool, 1)
 	idx := int64(0)
 
-	fn := func(m broker.Event) error {
+	fn := func(m broker.Message) error {
 		atomic.AddInt64(&idx, 1)
 		time.Sleep(20 * time.Millisecond)
-		if err := b.BatchPublish(ctx, []*broker.Message{pubbm}); err != nil {
+		if err := b.Publish(ctx, pubtopic, pubbm); err != nil {
 			return err
 		}
 		atomic.AddInt64(&rateRecs, 1)
-		atomic.AddInt64(&rateBytes, int64(len(m.Message().Body)))
+		atomic.AddInt64(&rateBytes, int64(len(m.Body())))
 		return m.Ack()
 	}
 

@@ -19,12 +19,11 @@ import (
 
 type testServer struct{}
 
-func (g *testServer) Call(ctx context.Context, req *gpb.Request, rsp *gpb.Response) error {
+func (g *testServer) Call(ctx context.Context, req *gpb.Request) (*gpb.Response, error) {
 	if req.Name == "Error" {
-		return &errors.Error{ID: "id", Code: 99, Detail: "detail"}
+		return nil, &errors.Error{ID: "id", Code: 99, Detail: "detail"}
 	}
-	rsp.Msg = "Hello " + req.Name
-	return nil
+	return &gpb.Response{Msg: "Hello " + req.Name}, nil
 }
 
 func TestGRPCServer(t *testing.T) {

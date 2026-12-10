@@ -48,7 +48,6 @@ func startServer(ctx context.Context) {
 		micro.Context(ctx),
 		micro.Server(s),
 	)
-	svc.Init()
 	RegisterTestServiceServer(s.GRPCServer(), &serv{})
 
 	go func() {

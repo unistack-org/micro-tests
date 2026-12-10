@@ -1,0 +1,17 @@
+//go:build ignore
+// +build ignore
+
+// v5-excluded (see v5_excluded/README.md) - excluded from v5 builds.
+
+syntax = "proto3";
+
+package helloworld;
+option go_package = "go.unistack.org/micro-tests/codec/proto;pb";
+
+import "codec/frame.proto";
+
+
+service Test {
+	rpc Call(micro.codec.Frame) returns (micro.codec.Frame) {}
+}
+

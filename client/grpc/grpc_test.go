@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"testing"
 	"time"
@@ -157,7 +158,7 @@ func TestGRPCClient(t *testing.T) {
 		for i := 0; i < 5; i++ {
 			fmt.Printf("send to stream\n")
 			if err = stream.Send(&pb.Request{Name: "test name"}); err != nil {
-				t.Fatal(err)
+				log.Fatalf("stream send failed: %v", err)
 			}
 		}
 	}()

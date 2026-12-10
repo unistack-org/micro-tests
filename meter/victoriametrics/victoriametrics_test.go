@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	victoriametrics "go.unistack.org/micro-meter-victoriametrics/v5"
+	codecpb "go.unistack.org/micro-proto/v5/codec"
 	"go.unistack.org/micro/v5/client"
-	"go.unistack.org/micro/v5/codec"
 	"go.unistack.org/micro/v5/meter"
 )
 
@@ -22,8 +22,8 @@ func TestWrapper(t *testing.T) {
 	if err := c.Init(); err != nil {
 		t.Fatal(err)
 	}
-	rsp := &codec.Frame{}
-	req := &codec.Frame{}
+	rsp := &codecpb.Frame{}
+	req := &codecpb.Frame{}
 	err := c.Call(ctx, c.NewRequest("svc2", "Service.Method", req), rsp)
 	_, _ = rsp, err
 	buf := bytes.NewBuffer(nil)

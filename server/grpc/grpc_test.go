@@ -3,6 +3,7 @@ package grpc_test
 import (
 	"context"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"testing"
@@ -12,7 +13,7 @@ import (
 	protocodec "go.unistack.org/micro-codec-proto/v5"
 	regRouter "go.unistack.org/micro-router-register/v5"
 	gserver "go.unistack.org/micro-server-grpc/v5"
-	health "go.unistack.org/micro-server-http/v3/handler/health"
+	health "go.unistack.org/micro-server-http/v5/handler/health"
 	httpsrv "go.unistack.org/micro-server-http/v5"
 	gpb "go.unistack.org/micro-tests/server/grpc/gproto"
 	pb "go.unistack.org/micro-tests/server/grpc/proto"
@@ -47,18 +48,17 @@ func NewServerHandlerWrapper() server.HookHandler {
 	}
 }
 
-func (g *testServer) Call(ctx context.Context, req *pb.Request, rsp *pb.Response) error {
+func (g *testServer) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	_, ok := metadata.FromIncomingContext(ctx)
 	if !ok {
-		return errors.InternalServerError("xxx", "missing metadata")
+		return nil, errors.InternalServerError("xxx", "missing metadata")
 	}
 	if req.Name == "Error" {
-		return &errors.Error{ID: "id", Code: 99, Detail: "detail"}
+		return nil, &errors.Error{ID: "id", Code: 99, Detail: "detail"}
 	}
-	rsp.Msg = "Hello " + req.Name
+	rsp := &pb.Response{Msg: "Hello " + req.Name}
 	rsp.Broken = &pb.Broken{Field: "12345"}
-
-	return nil
+	return rsp, nil
 }
 
 func (g *testServer) StreamCall(ctx context.Context, stream gpb.Test_StreamCallStream) error {
@@ -141,7 +141,7 @@ func TestGRPCServer(t *testing.T) {
 		}
 	}()
 
-	t.Logf("get version info from http://" + srv.Options().Address + "/version")
+	t.Logf("get version info from http://%s/version", srv.Options().Address)
 	hr, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+srv.Options().Address+"/version", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -168,7 +168,7 @@ func TestGRPCServer(t *testing.T) {
 	pb.RegisterTestServer(gs, &testnServer{})
 	go func() {
 		if err := gs.Serve(lis); err != nil {
-			t.Fatalf("failed to serve: %v", err)
+			log.Fatalf("failed to serve: %v", err)
 		}
 	}()
 

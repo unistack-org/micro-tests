@@ -146,14 +146,14 @@ func NewServerHandlerWrapper(t *testing.T) server.HookHandler {
 			if !ok {
 				return errors.New("missing metadata")
 			}
-			if v, ok := imd.GetJoined("Authorization"); ok && v == "test" {
+			if imd.GetJoined("Authorization") == "test" {
 				nmd.Set("my-key", "my-val")
 				nmd.Set("Content-Type", "text/xml")
-				httpsrv.SetRspCode(ctx, http.StatusUnauthorized)
+				httpsrv.SetResponseStatusCode(ctx, http.StatusUnauthorized)
 				return httpsrv.SetError(&pb.CallRsp{Rsp: "name_my_name"})
 			}
 
-			if v, ok := imd.GetJoined("Test-Content-Type"); ok && v != "" {
+			if v := imd.GetJoined("Test-Content-Type"); v != "" {
 				nmd.Set("my-key", "my-val")
 				nmd.Set("Content-Type", v)
 			}
@@ -163,31 +163,28 @@ func NewServerHandlerWrapper(t *testing.T) server.HookHandler {
 	}
 }
 
-func (h *Handler) CallDouble(ctx context.Context, req *pb.CallReq, rsp *pb.CallRsp) error {
-	rsp.Rsp = "name_double"
-	httpsrv.SetRspCode(ctx, http.StatusCreated)
-	return nil
+func (h *Handler) CallDouble(ctx context.Context, req *pb.CallReq) (*pb.CallRsp, error) {
+	httpsrv.SetResponseStatusCode(ctx, http.StatusCreated)
+	return &pb.CallRsp{Rsp: "name_double"}, nil
 }
 
-func (h *Handler) CallRepeatedString(ctx context.Context, req *pb.CallReq, rsp *pb.CallRsp) error {
+func (h *Handler) CallRepeatedString(ctx context.Context, req *pb.CallReq) (*pb.CallRsp, error) {
 	if len(req.StringIds) != 2 || req.StringIds[0] != "123" {
 		h.t.Fatalf("invalid reflect merging, strings_ids invalid: %v", req.StringIds)
 	}
-	rsp.Rsp = "name_my_name"
-	httpsrv.SetRspCode(ctx, http.StatusCreated)
-	return nil
+	httpsrv.SetResponseStatusCode(ctx, http.StatusCreated)
+	return &pb.CallRsp{Rsp: "name_my_name"}, nil
 }
 
-func (h *Handler) CallRepeatedInt64(ctx context.Context, req *pb.CallReq, rsp *pb.CallRsp) error {
+func (h *Handler) CallRepeatedInt64(ctx context.Context, req *pb.CallReq) (*pb.CallRsp, error) {
 	if len(req.Int64Ids) != 2 || req.Int64Ids[0] != 123 {
 		h.t.Fatalf("invalid reflect merging, int64_ids invalid: %v", req.Int64Ids)
 	}
-	rsp.Rsp = "name_my_name"
-	httpsrv.SetRspCode(ctx, http.StatusCreated)
-	return nil
+	httpsrv.SetResponseStatusCode(ctx, http.StatusCreated)
+	return &pb.CallRsp{Rsp: "name_my_name"}, nil
 }
 
-func (h *Handler) Call(ctx context.Context, req *pb.CallReq, rsp *pb.CallRsp) error {
+func (h *Handler) Call(ctx context.Context, req *pb.CallReq) (*pb.CallRsp, error) {
 	if req.Nested == nil {
 		h.t.Fatalf("invalid reflect merging")
 	}
@@ -202,37 +199,35 @@ func (h *Handler) Call(ctx context.Context, req *pb.CallReq, rsp *pb.CallRsp) er
 	if !ok {
 		h.t.Fatalf("context without metadata")
 	}
-	if _, ok := md.Get("User-Agent"); !ok {
+	if len(md.Get("User-Agent")) == 0 {
 		h.t.Fatalf("context metadata does not have User-Agent header")
 	}
 	if req.Name != "my_name" {
 		h.t.Fatalf("invalid req received: %#+v", req)
 	}
-	if v, ok := md.GetJoined("Authorization"); ok && v == "test" {
-		rsp.Rsp = "name_my_name"
-		httpsrv.SetRspCode(ctx, http.StatusUnauthorized)
+	if md.GetJoined("Authorization") == "test" {
+		httpsrv.SetResponseStatusCode(ctx, http.StatusUnauthorized)
 		omd.Set("my-key", "my-val")
 		omd.Set("Content-Type", "text/xml")
-		return httpsrv.SetError(&pb.CallRsp{Rsp: "name_my_name"})
+		return nil, httpsrv.SetError(&pb.CallRsp{Rsp: "name_my_name"})
 	}
 
-	rsp.Rsp = "name_my_name"
-	httpsrv.SetRspCode(ctx, http.StatusCreated)
+	httpsrv.SetResponseStatusCode(ctx, http.StatusCreated)
 	if omd, ok := metadata.FromOutgoingContext(ctx); ok {
 		omd.Set("my-key", "my-val")
 	}
-	return nil
+	return &pb.CallRsp{Rsp: "name_my_name"}, nil
 }
 
-func (h *Handler) CallError(ctx context.Context, req *pb.CallReq1, rsp *pb.CallRsp1) error {
-	httpsrv.SetRspCode(ctx, http.StatusBadRequest)
+func (h *Handler) CallError(ctx context.Context, req *pb.CallReq1) (*pb.CallRsp1, error) {
+	httpsrv.SetResponseStatusCode(ctx, http.StatusBadRequest)
 	switch req.Name {
 	case "my_name":
-		return httpsrv.SetError(&pb.Error{Msg: "my_error"})
+		return nil, httpsrv.SetError(&pb.Error{Msg: "my_error"})
 	case "my_name_test":
-		return httpsrv.SetError(&pb.Error{Msg: "my_error_test"})
+		return nil, httpsrv.SetError(&pb.Error{Msg: "my_error_test"})
 	}
-	return httpsrv.SetError(&pb.Error{Msg: "unknown"})
+	return nil, httpsrv.SetError(&pb.Error{Msg: "unknown"})
 }
 
 func TestNativeFormUrlencoded(t *testing.T) {

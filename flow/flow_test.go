@@ -2,6 +2,7 @@ package flow
 
 import (
 	"context"
+	"log"
 	"path/filepath"
 	"testing"
 	"time"
@@ -23,21 +24,20 @@ import (
 
 type handler struct{}
 
-func (h *handler) DeleteUser(ctx context.Context, req *pb.DeleteUserReq, rsp *pb.DeleteUserRsp) error {
-	return nil
+func (h *handler) DeleteUser(ctx context.Context, req *pb.DeleteUserReq) (*pb.DeleteUserRsp, error) {
+	return &pb.DeleteUserRsp{}, nil
 }
 
-func (h *handler) UpdateUser(ctx context.Context, req *pb.UpdateUserReq, rsp *pb.UpdateUserRsp) error {
-	return nil
+func (h *handler) UpdateUser(ctx context.Context, req *pb.UpdateUserReq) (*pb.UpdateUserRsp, error) {
+	return &pb.UpdateUserRsp{}, nil
 }
 
-func (h *handler) MailUser(ctx context.Context, req *pb.MailUserReq, rsp *pb.MailUserRsp) error {
-	return nil
+func (h *handler) MailUser(ctx context.Context, req *pb.MailUserReq) (*pb.MailUserRsp, error) {
+	return &pb.MailUserRsp{}, nil
 }
 
-func (h *handler) LookupUser(ctx context.Context, req *pb.LookupUserReq, rsp *pb.LookupUserRsp) error {
-	rsp.Birthday = "31.07.1986"
-	return nil
+func (h *handler) LookupUser(ctx context.Context, req *pb.LookupUserReq) (*pb.LookupUserRsp, error) {
+	return &pb.LookupUserRsp{Birthday: "31.07.1986"}, nil
 }
 
 func TestFlow(t *testing.T) {
@@ -84,10 +84,6 @@ func TestFlow(t *testing.T) {
 
 	svc := micro.NewService(options...)
 
-	if err := svc.Init(); err != nil {
-		t.Fatal(err)
-	}
-
 	h := &handler{}
 
 	if err := pb.RegisterTestServiceServer(svc.Server(), h); err != nil {
@@ -96,7 +92,7 @@ func TestFlow(t *testing.T) {
 
 	go func() {
 		if err := svc.Run(); err != nil {
-			t.Fatal(err)
+			log.Fatalf("service run failed: %v", err)
 		}
 	}()
 

@@ -7,9 +7,9 @@
 package pb
 
 import (
-	_ "go.unistack.org/micro-proto/v3/api"
-	_ "go.unistack.org/micro-proto/v3/openapiv3"
-	_ "go.unistack.org/micro-proto/v3/tag"
+	_ "go.unistack.org/micro-proto/v5/api"
+	_ "go.unistack.org/micro-proto/v5/openapiv3"
+	_ "go.unistack.org/micro-proto/v5/tag"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	_ "google.golang.org/protobuf/types/known/wrapperspb"

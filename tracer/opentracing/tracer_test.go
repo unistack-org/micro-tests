@@ -20,6 +20,7 @@ import (
 	"go.unistack.org/micro/v5/broker"
 	"go.unistack.org/micro/v5/client"
 	"go.unistack.org/micro/v5/errors"
+	metadata "go.unistack.org/micro/v5/metadata"
 	mregister "go.unistack.org/micro/v5/register/memory"
 	"go.unistack.org/micro/v5/router"
 	"go.unistack.org/micro/v5/server"
@@ -40,18 +41,16 @@ type TestResponse struct {
 
 type testHandler struct{}
 
-func (t *testHandler) Method(ctx context.Context, req *TestRequest, rsp *TestResponse) error {
+func (t *testHandler) Method(ctx context.Context, req *TestRequest) (*TestResponse, error) {
 	var span mt.Span
 	ctx, span = mt.DefaultTracer.Start(ctx, "internal", mt.WithSpanKind(mt.SpanKindInternal))
 	defer span.Finish()
 	span.AddLabels("some key", "some val")
 	if req.IsError {
-		return errors.BadRequest("bad", "test error")
+		return nil, errors.BadRequest("bad", "test error")
 	}
 
-	rsp.Message = "passed"
-
-	return nil
+	return &TestResponse{Message: "passed"}, nil
 }
 
 func initJaeger(service string) (opentracing.Tracer, io.Closer) {
@@ -152,12 +151,11 @@ func TestClient(t *testing.T) {
 			}
 
 			nopts := []server.HandlerOption{
-				server.EndpointMetadata("Test", map[string]string{
+				server.EndpointMetadata(metadata.NewWithMetadata(map[string]string{
 					"Name":    "Test.Method",
 					"Method":  "POST",
 					"Handler": "rpc",
-				},
-				),
+				})),
 			}
 
 			if err := s.Handle(s.NewHandler(&Test{new(testHandler)}, nopts...)); err != nil {

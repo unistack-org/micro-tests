@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"testing"
 
 	mhttp "go.unistack.org/micro-client-http/v5"
+	mhttpstatus "go.unistack.org/micro-client-http/v5/status"
 	jsoncodec "go.unistack.org/micro-codec-json/v5"
 	rrouter "go.unistack.org/micro-router-register/v5"
 	pb "go.unistack.org/micro-tests/client/http/proto"
@@ -51,13 +53,18 @@ func TestError(t *testing.T) {
 	req := c.NewRequest("github", "/dddd", &pb.LookupUserReq{})
 	rsp := &GithubRsp{}
 	errMap := map[string]interface{}{"404": &pb.Error{}}
-	err := mhttp.GetError(c.Call(context.TODO(), req, rsp, mhttp.Method(http.MethodGet), mhttp.ErrorMap(errMap)))
+	err := c.Call(context.TODO(), req, rsp, mhttp.Method(http.MethodGet), mhttp.ErrorMap(errMap))
 	if err == nil {
 		t.Fatal("request must return non nil err")
 	}
 
-	if _, ok := err.(*pb.Error); !ok {
-		t.Fatalf("invalid response received: %T is not *pb.Error type: %#+v", err, err)
+	var se *mhttpstatus.Error
+	if !errors.As(err, &se) {
+		t.Fatalf("expected *status.Error, got %T: %v", err, err)
+	}
+	details := se.HTTPStatus().Details()
+	if _, ok := details.(*pb.Error); !ok {
+		t.Fatalf("invalid response received: %T is not *pb.Error type: %#+v", details, details)
 	}
 }
 

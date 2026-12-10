@@ -64,9 +64,8 @@ func newComboMux(httph http.Handler, grpch http.Handler, drpch http.Handler) htt
 	})
 }
 
-func (h *Handler) Call(ctx context.Context, req *pb.CallReq, rsp *pb.CallRsp) error {
-	rsp.Rsp = "name_my_name"
-	return nil
+func (h *Handler) Call(ctx context.Context, req *pb.CallReq) (*pb.CallRsp, error) {
+	return &pb.CallRsp{Rsp: "name_my_name"}, nil
 }
 
 func TestComboServer(t *testing.T) {

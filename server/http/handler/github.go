@@ -14,12 +14,13 @@ func NewGithubHandler() *GithubHandler {
 	return &GithubHandler{}
 }
 
-func (h *GithubHandler) LookupUser(ctx context.Context, req *pb.LookupUserReq, rsp *pb.LookupUserRsp) error {
+func (h *GithubHandler) LookupUser(ctx context.Context, req *pb.LookupUserReq) (*pb.LookupUserRsp, error) {
+	rsp := &pb.LookupUserRsp{}
 	if req.GetUsername() == "" || req.GetUsername() != "vtolstov" {
-		httpsrv.SetRspCode(ctx, http.StatusBadRequest)
-		return httpsrv.SetError(&pb.Error{Message: "name is not correct"})
+		httpsrv.SetResponseStatusCode(ctx, http.StatusBadRequest)
+		return nil, httpsrv.SetError(&pb.Error{Message: "name is not correct"})
 	}
 	rsp.Name = "Vasiliy Tolstov"
-	httpsrv.SetRspCode(ctx, http.StatusOK)
-	return nil
+	httpsrv.SetResponseStatusCode(ctx, http.StatusOK)
+	return rsp, nil
 }

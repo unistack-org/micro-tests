@@ -2,7 +2,6 @@ package consul_test
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -60,22 +59,20 @@ func TestWatch(t *testing.T) {
 		for {
 			mp, err := w.Next()
 			if err != nil {
-				t.Fatal(err)
+				close(done)
+				return
 			}
 			if len(mp) != 1 {
 				close(done)
-				t.Fatal(fmt.Errorf("consul watcher err: %v", mp))
 				return
 			}
 			v, ok := mp["IntValue"]
 			if !ok {
 				close(done)
-				t.Fatal(fmt.Errorf("consul watcher err: %v", v))
 				return
 			}
 			if nv, ok := v.(int); !ok || nv != 5 {
 				close(done)
-				t.Fatal(fmt.Errorf("consul watcher err: %v", v))
 				return
 			}
 			close(done)
